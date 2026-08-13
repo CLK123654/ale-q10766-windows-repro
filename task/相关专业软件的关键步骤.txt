@@ -1,0 +1,9 @@
+1.用Node.js读取消费合同与解析规则，并检查sdk_package/package.json和dist文件树。
+2.在根exports中按development、import、require配置分层双模块入口。
+3.为analytics和features/*分别绑定.js与.cjs目标，显式公开package.json并用null阻断internal/*。
+4.为#transport配置import与require目标，使别名只在包作用域内可用。
+5.将output/package复制到临时node_modules/@sample/edge-sdk，从外部目录运行import和require程序。
+6.对development案例附加--conditions=development，逐行读取实际entry、format和进程状态。
+7.读取Node.js原生error code，将封装拒绝记为BLOCKED，将pattern目标缺失记为MISSING。
+8.生成resolution_results.csv、blocked_deep_imports.csv、package_surface.json和reconciliation_summary.json。
+9.在合同重复、根条件顺序错误或导出目标缺失时返回非零状态并清除未完成报告。

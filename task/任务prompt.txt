@@ -1,0 +1,7 @@
+开发者SDK准备发布新版本，需要同时支持ESM与CommonJS消费者。根入口在development条件下仍要区分import与require，默认条件也要分别命中生产入口；公开子路径、包内别名和深层路径如果配置错误，可能让应用加载错误模块或绕过包边界。
+
+input_data包含consumer_contract.csv、resolution_contract.json、sdk_package、starter、package.json和执行入口。消费合同列出外部应用与包内模块的加载方式和预期状态；解析规则给出包身份、公开子路径、私有别名、根条件顺序、不可达文件和交付路径；sdk_package提供现有模块与待修复package.json。
+
+请在与input_data同级的output/package修复发布包，并在output/tools/audit-package.mjs完成Node.js程序。根入口按development、import、require组织分层条件；analytics、features/*和package.json按合同公开；#transport只允许在包作用域内解析；dist和internal深层路径不得成为公共入口。pattern已匹配但目标不存在时记录MISSING，exports或imports封装产生的拒绝记录BLOCKED。
+
+审计程序为消费合同每行启动独立Node.js子进程，development案例附加--conditions=development，import、require和包内#imports都要实际加载模块并读取entry与format。交付output/package、output/tools/audit-package.mjs、output/run.ps1、output/reports/resolution_results.csv、blocked_deep_imports.csv、package_surface.json和reconciliation_summary.json。对账摘要从消费合同和三份业务报告计算状态、模式、条件、包表面与目标文件关系。每次执行覆盖旧报告，不得修改input_data；合同无效或任一导出目标缺失时返回非零状态并清除未完成报告。

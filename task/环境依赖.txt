@@ -1,0 +1,5 @@
+操作系统： Windows11、macOS或主流64位Linux。
+
+主软件为Node.js22或更高兼容版本，需支持package exports与imports、条件解析、ESM动态import、CommonJS require和JSON import attributes。不安装第三方运行依赖，处理期间不联网。
+
+执行账号需要读取input_data中的data、rules、sdk_package、starter和入口，并能在同级output及系统临时目录写入发布包、探针和报告。当前输入规模适合普通64位CPU与常规办公内存，不使用GPU；磁盘需要容纳输入包、隔离node_modules和全部交付。需设置有限超时，覆盖本批消费合同并避免异常无限等待。

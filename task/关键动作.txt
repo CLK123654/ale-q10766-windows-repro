@@ -1,0 +1,8 @@
+读取消费合同、解析规则和现有package.json，确认包身份、公开键、私有别名与根条件顺序。
+为根入口配置development、import与require分层条件，让两种模块系统分别命中开发或生产文件。
+为analytics与features/*建立ESM和CJS双入口，并显式公开package.json、阻断internal/*。
+把#transport限定在包作用域内，按import与require加载两个Node传输模块。
+将发布包复制到隔离node_modules，从外部消费目录和包内程序分别启动Node.js子进程。
+捕获Node.js原生error code，将解析结果归为RESOLVED、BLOCKED、MISSING或ERROR。
+按case_id记录scope、mode、condition、specifier、entry、format、error_code与结果。
+生成消费结果、深层路径阻断、包表面与对账摘要，并核对跨报告关系。

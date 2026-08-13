@@ -1,0 +1,97 @@
+总分100分
+
+1. 发布包与真实Node.js加载
+分值：14分
+标准答案或判定规则：output/package保留解析规则规定的包名、版本、type和dist模块；每个消费案例由独立Node.js子进程执行真实import、require或#imports加载。
+关键字段或路径：rules/resolution_contract.json；output/package/package.json；output/package/dist；output/tools/audit-package.mjs；resolution_results.csv
+容差及来源：包名、版本、模块路径、entry与format无容差，来源为解析规则、包文件和实际子进程结果。
+未满足时：包身份变化、模块缺失、联网安装依赖、只静态读取package.json，或用其他解析器替代Node.js。
+可观察证据及定位方式：发布包文件树、子进程参数和resolution_results.csv按case_id关联。
+客观硬性标准：包身份符合规则，合同案例均由独立进程加载，报告记录实际入口、格式与错误码。
+通过阈值：三项全部满足。
+优先级：Gate项
+所属层级：L4核心功能实现层
+
+2. 根入口条件裁决
+分值：16分
+标准答案或判定规则：根条件键依次为development、import、require；默认import和require命中各自生产入口，development条件命中各自开发入口。
+关键字段或路径：output/package/package.json中exports的根入口；resolution_contract.json中的root_condition_order；consumer_contract.csv；resolution_results.csv
+容差及来源：条件键顺序、mode、condition、entry与format无容差，来源为解析规则、消费合同和实际加载结果。
+未满足时：条件顺序错误、require加载ESM、development只支持一种模块系统，或根案例未实际加载。
+可观察证据及定位方式：根exports对象与根入口消费行按case_id逐项关联。
+客观硬性标准：根条件顺序完全一致，ESM与CJS在默认和development条件下均命中合同入口。
+通过阈值：两项全部满足。
+优先级：Gate项
+所属层级：L6领域计算与专业规则层
+
+3. 公开子路径兼容
+分值：13分
+标准答案或判定规则：analytics与features/*为import和require提供对应ESM与CJS目标；package.json显式公开；public_export_keys中的键和顺序与包表面一致。
+关键字段或路径：resolution_contract.json中的public_export_keys；output/package/package.json的exports；consumer_contract.csv；resolution_results.csv；package_surface.json
+容差及来源：公开键、顺序、specifier、entry与format无容差，来源为解析规则、消费合同和实际加载结果。
+未满足时：子路径只有单模块入口、pattern展开错误、package.json未公开、entry或format错误，或新增合同外公共键。
+可观察证据及定位方式：子路径消费行、package_surface.json和exports逐项关联。
+客观硬性标准：合同公开键完整且顺序一致，双模块子路径实际加载成功，无额外公共入口。
+通过阈值：三项全部满足。
+优先级：高权重项
+所属层级：L6领域计算与专业规则层
+
+4. 包内imports边界
+分值：10分
+标准答案或判定规则：包内import与require的#transport分别命中ESM和CJS传输模块；外部import得到BLOCKED且不能解析到包内文件。
+关键字段或路径：output/package/package.json的imports；resolution_contract.json中的private_import_keys；consumer_contract.csv；resolution_results.csv
+容差及来源：私有键、scope、mode、entry、format与状态无容差，来源为规则、合同和Node.js加载结果。
+未满足时：包内双格式解析错误、外部可以访问、用相对路径绕过#imports，或错误码被吞掉后写成成功。
+可观察证据及定位方式：#transport消费行与private_import_keys按scope和mode定位。
+客观硬性标准：别名只在包内解析，ESM与CJS各自命中合同目标，外部访问被Node.js阻断。
+通过阈值：三项全部满足。
+优先级：高权重项
+所属层级：L6领域计算与专业规则层
+
+5. 深层路径与缺失目标
+分值：11分
+标准答案或判定规则：blocked_subpaths中的深层路径均为BLOCKED；features/*匹配成功但目标文件不存在时为MISSING；失败行保留Node.js原生error_code。
+关键字段或路径：resolution_contract.json中的blocked_subpaths；consumer_contract.csv；resolution_results.csv；blocked_deep_imports.csv
+容差及来源：specifier、mode、observed_status与error_code无容差，来源为规则、合同和Node.js异常。
+未满足时：公开私有路径、将缺失目标归为封装拒绝、深层阻断报告集合不符，或只检查文件存在性而不加载。
+可观察证据及定位方式：失败消费行和blocked_deep_imports.csv按case_id关联。
+客观硬性标准：封装拒绝与目标缺失准确区分，深层阻断集合完整，原生错误码可追溯。
+通过阈值：三项全部满足。
+优先级：高权重项
+所属层级：L10异常场景与失败路径层
+
+6. 包表面与目标文件
+分值：12分
+标准答案或判定规则：package_surface.json记录包身份、type、公开键、私有键、根条件顺序、导出目标和不可达内部文件；所有非null导出目标存在，internal文件不进入公共目标。
+关键字段或路径：package_surface.json；output/package/package.json；output/package/dist；resolution_contract.json
+容差及来源：数组顺序按规则核对，文件集合按规范化相对路径无序比较，来源为发布包和解析规则。
+未满足时：键集合或顺序错误、目标文件缺失、私有文件进入公共目标、null屏蔽丢失，或报告与package.json不一致。
+可观察证据及定位方式：package_surface.json各数组与包文件树、exports和imports逐项关联。
+客观硬性标准：包表面可从package.json复算，全部导出目标存在，内部文件保持不可达。
+通过阈值：三项全部满足。
+优先级：高权重项
+所属层级：L9跨产物一致性与可追溯层
+
+7. 消费结果与对账摘要
+分值：14分
+标准答案或判定规则：resolution_results.csv覆盖全部消费合同且case_id唯一，每行结果由required与observed字段比较得出；reconciliation_summary.json从合同、解析结果、深层阻断和包表面汇总状态、模式、条件与目标关系，result只在全部关系成立时为PASS。
+关键字段或路径：consumer_contract.csv；resolution_results.csv；blocked_deep_imports.csv；package_surface.json；reconciliation_summary.json中的result、measures、relationships
+容差及来源：案例数与各类计数为整数且无容差，关系值必须使用布尔类型，来源为当前合同和三份业务报告。
+未满足时：漏行或重复、状态按case_id硬编码、计数不可复算、关系与报告矛盾、摘要预填固定统计，或result与不一致数量冲突。
+可观察证据及定位方式：消费合同和结果按case_id联结，摘要字段与三份业务报告逐项关联。
+客观硬性标准：全部案例有唯一结果，所有统计可复算，全部关系成立，result为PASS且inconsistency_count为0。
+通过阈值：三项全部满足。
+优先级：普通项
+所属层级：L9跨产物一致性与可追溯层
+
+8. Node.js交付与失败收口
+分值：10分
+标准答案或判定规则：交付发布包、审计程序、PowerShell入口和四份报告；程序从相对路径读取输入并覆盖报告，合同重复、根条件顺序错误或任一导出目标缺失时返回非零状态并清除未完成报告。
+关键字段或路径：output/package；output/tools/audit-package.mjs；output/run.ps1；output/reports；input_data/tools/run-task.mjs
+容差及来源：路径按Prompt核对，错误附加文字不计分；退出状态必须反映成功或失败，来源为程序执行结果。
+未满足时：交付缺失或改名、使用作者绝对路径、依赖POSIX命令、失败返回0，或失败后保留未完成报告。
+可观察证据及定位方式：交付文件树、源码路径处理、run.ps1、进程退出状态和失败后的reports目录。
+客观硬性标准：交付完整，相对路径和PowerShell入口可用，失败非零且无残留报告。
+通过阈值：三项全部满足。
+优先级：普通项
+所属层级：L10异常场景与失败路径层
